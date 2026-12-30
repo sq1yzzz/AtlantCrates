@@ -1,0 +1,7 @@
+name: AtlantCrates
+version: 2.0
+main: ru.atlantworld.crates.AtlantCrates
+api-version: '1.21'
+commands:
+  acrate:
+    usage: /acrate <set|give>
