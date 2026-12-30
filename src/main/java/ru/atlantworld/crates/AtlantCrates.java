@@ -28,35 +28,36 @@ public class AtlantCrates extends JavaPlugin implements Listener, CommandExecuto
     private TextDisplay holo;
     private boolean busy = false;
 
-    private static String tag(String s) {
-        return s.replace('{', '<').replace('}', '>');
+    private Component parse(String s) {
+        return mm.deserialize(s.replace('{', '<').replace('}', '>'));
     }
 
-    private final String TITLE = tag("{gradient:#9D4EDD:#FF4D8D}{bold}✦ Древняя Сокровищница ✦{/bold}{/gradient}");
-    private final String PREFIX = tag("{gradient:#9D4EDD:#FF4D8D}{bold}[ᴀɴᴛʟᴀɴᴛ ᴡᴏʀʟᴅ]{/bold}{/gradient} ");
+    private final String TITLE_STR = "{gradient:#9D4EDD:#FF4D8D}{bold}✦ Древняя Сокровищница ✦{/bold}{/gradient}";
+    private final String PREFIX_STR = "{gradient:#9D4EDD:#FF4D8D}{bold}\\[ᴀɴᴛʟᴀɴᴛ ᴡᴏʀʟᴅ\\]{/bold}{/gradient} ";
 
     private record ItemEntry(String name, Material mat, double chance, String command, String perm) {}
 
     private final List<ItemEntry> ranks = List.of(
-        new ItemEntry(tag("{gradient:#E0AAFF:#C77DFF}{bold}⚓ SAILOR{/bold}{/gradient}"), Material.HEART_OF_THE_SEA, 45, "lp user %p% parent set sailor", "group.sailor"),
-        new ItemEntry(tag("{gradient:#C77DFF:#9D4EDD}{bold}⚔ CORSAIR{/bold}{/gradient}"), Material.TRIDENT, 28, "lp user %p% parent set corsair", "group.corsair"),
-        new ItemEntry(tag("{gradient:#FF8FA3:#FF4D8D}{bold}🧭 QUARTERMASTER{/bold}{/gradient}"), Material.RECOVERY_COMPASS, 15, "lp user %p% parent set quartermaster", "group.quartermaster"),
-        new ItemEntry(tag("{gradient:#FF4D8D:#9D4EDD}{bold}👑 CAPTAIN{/bold}{/gradient}"), Material.ENCHANTED_GOLDEN_APPLE, 9, "lp user %p% parent set captain", "group.captain"),
-        new ItemEntry(tag("{gradient:#9D4EDD:#FF4D8D}{bold}🐉 LEVIATHAN{/bold}{/gradient}"), Material.DRAGON_EGG, 3, "lp user %p% parent set leviathan", "group.leviathan")
+        new ItemEntry("{gradient:#E0AAFF:#C77DFF}{bold}⚓ SAILOR{/bold}{/gradient}", Material.HEART_OF_THE_SEA, 45, "lp user %p% parent set sailor", "group.sailor"),
+        new ItemEntry("{gradient:#C77DFF:#9D4EDD}{bold}⚔ CORSAIR{/bold}{/gradient}", Material.TRIDENT, 28, "lp user %p% parent set corsair", "group.corsair"),
+        new ItemEntry("{gradient:#FF8FA3:#FF4D8D}{bold}🧭 QUARTERMASTER{/bold}{/gradient}", Material.RECOVERY_COMPASS, 15, "lp user %p% parent set quartermaster", "group.quartermaster"),
+        new ItemEntry("{gradient:#FF4D8D:#9D4EDD}{bold}👑 CAPTAIN{/bold}{/gradient}", Material.ENCHANTED_GOLDEN_APPLE, 9, "lp user %p% parent set captain", "group.captain"),
+        new ItemEntry("{gradient:#9D4EDD:#FF4D8D}{bold}🐉 LEVIATHAN{/bold}{/gradient}", Material.DRAGON_EGG, 3, "lp user %p% parent set leviathan", "group.leviathan")
     );
 
     private final List<ItemEntry> bonusRewards = List.of(
-        new ItemEntry(tag("{gradient:#FFD166:#F77F00}{bold}🪙 100 ᴍᴄ Coins{/bold}{/gradient}"), Material.GOLD_NUGGET, 40, "points give %p% 100", ""),
-        new ItemEntry(tag("{gradient:#FFD166:#F77F00}{bold}💰 250 ᴍᴄ Coins{/bold}{/gradient}"), Material.GOLD_INGOT, 25, "points give %p% 250", ""),
-        new ItemEntry(tag("{gradient:#FFD166:#F77F00}{bold}👑 500 ᴍᴄ Coins{/bold}{/gradient}"), Material.GOLD_BLOCK, 15, "points give %p% 500", ""),
-        new ItemEntry(tag("{gradient:#00F5D4:#00BBF9}{bold}💎 50 Атлантов{/bold}{/gradient}"), Material.PRISMARINE_CRYSTALS, 15, "eco give %p% 50", ""),
-        new ItemEntry(tag("{gradient:#00F5D4:#00BBF9}{bold}🔱 150 Атлантов{/bold}{/gradient}"), Material.DIAMOND, 5, "eco give %p% 150", "")
+        new ItemEntry("{gradient:#FFD166:#F77F00}{bold}🪙 100 ᴍᴄ Coins{/bold}{/gradient}", Material.GOLD_NUGGET, 40, "points give %p% 100", ""),
+        new ItemEntry("{gradient:#FFD166:#F77F00}{bold}💰 250 ᴍᴄ Coins{/bold}{/gradient}", Material.GOLD_INGOT, 25, "points give %p% 250", ""),
+        new ItemEntry("{gradient:#FFD166:#F77F00}{bold}👑 500 ᴍᴄ Coins{/bold}{/gradient}", Material.GOLD_BLOCK, 15, "points give %p% 500", ""),
+        new ItemEntry("{gradient:#00F5D4:#00BBF9}{bold}💎 50 Атлантов{/bold}{/gradient}", Material.PRISMARINE_CRYSTALS, 15, "eco give %p% 50", ""),
+        new ItemEntry("{gradient:#00F5D4:#00BBF9}{bold}🔱 150 Атлантов{/bold}{/gradient}", Material.DIAMOND, 5, "eco give %p% 150", "")
     );
 
     @Override
     public void onEnable() {
         Bukkit.getPluginManager().registerEvents(this, this);
-        Objects.requireNonNull(getCommand("acrate")).setExecutor(this);
+        PluginCommand cmd = getCommand("acrate");
+        if (cmd != null) cmd.setExecutor(this);
         if (getConfig().contains("loc")) {
             crateLoc = getConfig().getLocation("loc");
             spawnHolo();
@@ -65,23 +66,23 @@ public class AtlantCrates extends JavaPlugin implements Listener, CommandExecuto
 
     @Override
     public void onDisable() {
-        if (holo != null) holo.remove();
+        if (holo != null && !holo.isDead()) holo.remove();
     }
 
     private void spawnHolo() {
         if (crateLoc == null || crateLoc.getWorld() == null) return;
-        if (holo != null) holo.remove();
+        if (holo != null && !holo.isDead()) holo.remove();
         crateLoc.getWorld().getNearbyEntities(crateLoc.clone().add(0.5, 2, 0.5), 2, 3, 2).forEach(e -> {
             if (e instanceof TextDisplay) e.remove();
         });
         holo = crateLoc.getWorld().spawn(crateLoc.clone().add(0.5, 1.95, 0.5), TextDisplay.class, td -> {
             td.setBillboard(Display.Billboard.CENTER);
             td.setBackgroundColor(Color.fromARGB(160, 20, 8, 35));
-            td.text(mm.deserialize(tag(
+            td.text(parse(
                 "{gradient:#9D4EDD:#FF4D8D}{bold}✦ ДОНАТ-АЛТАРЬ ✦{/bold}{/gradient}\n" +
                 "{white}Выбей до {gradient:#9D4EDD:#FF4D8D}{bold}LEVIATHAN{/bold}{/gradient}\n" +
                 "{color:#E0AAFF}ЛКМ — обзор{/color} {dark_gray}|{/dark_gray} {color:#FF8FA3}ПКМ — открыть{/color}"
-            )));
+            ));
         });
     }
 
@@ -91,23 +92,23 @@ public class AtlantCrates extends JavaPlugin implements Listener, CommandExecuto
         if (args.length == 1 && args[0].equalsIgnoreCase("set") && s instanceof Player p) {
             var b = p.getTargetBlockExact(5);
             if (b == null) {
-                p.sendMessage(mm.deserialize(tag("{red}Наведите прицел вплотную на блок алтаря!")));
+                p.sendMessage(parse("{red}Наведите прицел вплотную на блок алтаря!"));
                 return true;
             }
             crateLoc = b.getLocation();
             getConfig().set("loc", crateLoc);
             saveConfig();
             spawnHolo();
-            p.sendMessage(mm.deserialize(PREFIX + tag("{white}Алтарь установлен!")));
+            p.sendMessage(parse(PREFIX_STR + "{white}Алтарь установлен!"));
         } else if (args.length == 3 && args[0].equalsIgnoreCase("give")) {
             String path = "keys." + args[1].toLowerCase();
             int add = Integer.parseInt(args[2]);
             getConfig().set(path, getConfig().getInt(path) + add);
             saveConfig();
-            s.sendMessage(mm.deserialize(tag("{green}Выдано +" + add + " ключей для " + args[1])));
+            s.sendMessage(parse("{green}Выдано +" + add + " ключей для " + args[1]));
             Player target = Bukkit.getPlayerExact(args[1]);
             if (target != null) {
-                target.sendMessage(mm.deserialize(PREFIX + tag("{white}Получено {color:#FF8FA3}{bold}+" + add + " Печать Атлантиды{/bold}{/color}!")));
+                target.sendMessage(parse(PREFIX_STR + "{white}Получено {color:#FF8FA3}{bold}+" + add + " Печать Атлантиды{/bold}{/color}!"));
             }
         }
         return true;
@@ -122,7 +123,7 @@ public class AtlantCrates extends JavaPlugin implements Listener, CommandExecuto
     }
 
     private void openMenu(Player p) {
-        Inventory inv = Bukkit.createInventory(null, 27, mm.deserialize(TITLE));
+        Inventory inv = Bukkit.createInventory(null, 27, parse(TITLE_STR));
         ItemStack g1 = glass(Material.PURPLE_STAINED_GLASS_PANE);
         ItemStack g2 = glass(Material.MAGENTA_STAINED_GLASS_PANE);
         for (int i = 0; i < 27; i++) inv.setItem(i, i % 2 == 0 ? g1 : g2);
@@ -131,11 +132,11 @@ public class AtlantCrates extends JavaPlugin implements Listener, CommandExecuto
             ItemEntry pr = ranks.get(i);
             ItemStack it = new ItemStack(pr.mat());
             ItemMeta m = it.getItemMeta();
-            m.displayName(mm.deserialize(pr.name()));
+            m.displayName(parse(pr.name()));
             m.lore(List.of(
                 Component.empty(),
-                mm.deserialize(tag("{gray}▸ Шанс: {color:#E0AAFF}{bold}" + pr.chance() + "%{/bold}{/color}")),
-                mm.deserialize(tag("{gray}▸ Если ранг уже есть: {color:#FFD166}Бонус-кейс с валютой!{/color}"))
+                parse("{gray}▸ Шанс: {color:#E0AAFF}{bold}" + pr.chance() + "%{/bold}{/color}"),
+                parse("{gray}▸ Если ранг уже есть: {color:#FFD166}Бонус-кейс с валютой!{/color}")
             ));
             it.setItemMeta(m);
             inv.setItem(11 + i, it);
@@ -144,10 +145,10 @@ public class AtlantCrates extends JavaPlugin implements Listener, CommandExecuto
         int keys = getConfig().getInt("keys." + p.getName().toLowerCase());
         ItemStack btn = new ItemStack(Material.ECHO_SHARD);
         ItemMeta bm = btn.getItemMeta();
-        bm.displayName(mm.deserialize(tag("{gradient:#9D4EDD:#FF4D8D}{bold}✦ ПРОБУДИТЬ АЛТАРЬ ✦{/bold}{/gradient}")));
+        bm.displayName(parse("{gradient:#9D4EDD:#FF4D8D}{bold}✦ ПРОБУДИТЬ АЛТАРЬ ✦{/bold}{/gradient}"));
         bm.lore(List.of(
-            mm.deserialize(tag("{white}Ключей: {color:#FF8FA3}{bold}" + keys + " шт.{/bold}{/color}")),
-            mm.deserialize(tag("{color:#C77DFF}▶ Нажми, чтобы запустить 3D-ритуал{/color}"))
+            parse("{white}Ключей: {color:#FF8FA3}{bold}" + keys + " шт.{/bold}{/color}"),
+            parse("{color:#C77DFF}▶ Нажми, чтобы запустить 3D-ритуал{/color}")
         ));
         btn.setItemMeta(bm);
         inv.setItem(22, btn);
@@ -156,7 +157,7 @@ public class AtlantCrates extends JavaPlugin implements Listener, CommandExecuto
 
     @EventHandler
     public void onClick(InventoryClickEvent e) {
-        if (!e.getView().title().equals(mm.deserialize(TITLE))) return;
+        if (!e.getView().title().equals(parse(TITLE_STR))) return;
         e.setCancelled(true);
         if (e.getRawSlot() == 22 && e.getWhoClicked() instanceof Player p) {
             p.closeInventory();
@@ -165,21 +166,21 @@ public class AtlantCrates extends JavaPlugin implements Listener, CommandExecuto
     }
     private void startOpen(Player p) {
         if (busy) {
-            p.sendMessage(mm.deserialize(tag("{color:#FF8FA3}Алтарь уже занят!")));
+            p.sendMessage(parse("{color:#FF8FA3}Алтарь уже занят!"));
             return;
         }
         String path = "keys." + p.getName().toLowerCase();
         int keys = getConfig().getInt(path);
         if (keys <= 0) {
-            p.sendMessage(mm.deserialize(PREFIX + tag("{white}Нет ключей! Сайт: {color:#9D4EDD}antlant.millida.trade{/color}")));
+            p.sendMessage(parse(PREFIX_STR + "{white}Нет ключей! Сайт: {color:#9D4EDD}antlant.millida.trade{/color}"));
             return;
         }
         getConfig().set(path, keys - 1);
         saveConfig();
         busy = true;
-        if (holo != null) holo.remove();
+        if (holo != null && !holo.isDead()) holo.remove();
 
-        Bukkit.broadcast(mm.deserialize(PREFIX + tag("{white}Игрок {color:#E0AAFF}{bold}" + p.getName() + "{/bold}{/color} открывает {gradient:#9D4EDD:#FF4D8D}{bold}Сокровищницу{/bold}{/gradient}!")));
+        Bukkit.broadcast(parse(PREFIX_STR + "{white}Игрок {color:#E0AAFF}{bold}" + p.getName() + "{/bold}{/color} открывает {gradient:#9D4EDD:#FF4D8D}{bold}Сокровищницу{/bold}{/gradient}!"));
         crateLoc.getWorld().playSound(crateLoc, Sound.BLOCK_BEACON_ACTIVATE, 1.2f, 1.2f);
 
         ItemEntry winRank = roll(ranks);
@@ -209,7 +210,7 @@ public class AtlantCrates extends JavaPlugin implements Listener, CommandExecuto
             labels.add(w.spawn(c, TextDisplay.class, e -> {
                 e.setBillboard(Display.Billboard.CENTER);
                 e.setBackgroundColor(Color.fromARGB(130, 20, 10, 35));
-                e.text(mm.deserialize(pr.name()));
+                e.text(parse(pr.name()));
             }));
         }
 
@@ -272,8 +273,8 @@ public class AtlantCrates extends JavaPlugin implements Listener, CommandExecuto
     private void finishStage(Player p, ItemEntry win, int idx, boolean isBonus) {
         if (isBonus) {
             Bukkit.dispatchCommand(Bukkit.getConsoleSender(), win.command().replace("%p%", p.getName()));
-            p.sendMessage(mm.deserialize(PREFIX + tag("{white}Бонусная награда: ") + win.name() + tag("{white}!")));
-            p.showTitle(Title.title(mm.deserialize(win.name()), mm.deserialize(tag("{white}Компенсация зачислена!")), Title.Times.times(Duration.ofMillis(200), Duration.ofSeconds(3), Duration.ofMillis(400))));
+            p.sendMessage(parse(PREFIX_STR + "{white}Бонусная награда: " + win.name() + "{white}!"));
+            p.showTitle(Title.title(parse(win.name()), parse("{white}Компенсация зачислена!"), Title.Times.times(Duration.ofMillis(200), Duration.ofSeconds(3), Duration.ofMillis(400))));
             busy = false;
             spawnHolo();
             return;
@@ -289,11 +290,11 @@ public class AtlantCrates extends JavaPlugin implements Listener, CommandExecuto
 
         if (!hasHigher) {
             Bukkit.dispatchCommand(Bukkit.getConsoleSender(), win.command().replace("%p%", p.getName()));
-            p.showTitle(Title.title(mm.deserialize(win.name()), mm.deserialize(tag("{white}Привилегия успешно получена!")), Title.Times.times(Duration.ofMillis(200), Duration.ofSeconds(3), Duration.ofMillis(400))));
+            p.showTitle(Title.title(parse(win.name()), parse("{white}Привилегия успешно получена!"), Title.Times.times(Duration.ofMillis(200), Duration.ofSeconds(3), Duration.ofMillis(400))));
             busy = false;
             spawnHolo();
         } else {
-            p.sendMessage(mm.deserialize(PREFIX + tag("{white}У вас уже есть этот ранг или круче! {color:#FFD166}Запускаем бонусный кейс с валютой...")));
+            p.sendMessage(parse(PREFIX_STR + "{white}У вас уже есть этот ранг или круче! {color:#FFD166}Запускаем бонусный кейс с валютой..."));
             p.playSound(p.getLocation(), Sound.BLOCK_PORTAL_TRIGGER, 0.8f, 1.4f);
             ItemEntry winBonus = roll(bonusRewards);
             run3DOrbit(p, bonusRewards, winBonus, true);
